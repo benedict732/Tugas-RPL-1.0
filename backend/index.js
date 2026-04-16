@@ -15,7 +15,7 @@ const db = mysql.createConnection({
 });
 
 db.connect((err) => {
-  if (err) return console.error("Gagal koneksi database: " + err.stack);
+  if (err) return console.error("Koneksi Database Gagal: " + err.stack);
   console.log("Database Connected!");
 });
 
@@ -38,16 +38,8 @@ app.post("/api/login", (req, res) => {
     if (result.length > 0) {
       res.json({ message: "Login Berhasil", user: result[0] });
     } else {
-      res.status(401).json({ message: "Username atau Password Salah" });
+      res.status(401).json({ message: "Nama atau Password Salah!" });
     }
-  });
-});
-
-// --- DATA MASTER ---
-app.get("/api/kategori", (req, res) => {
-  db.query("SELECT * FROM kategori", (err, result) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json(result);
   });
 });
 
@@ -55,16 +47,17 @@ app.get("/api/kategori", (req, res) => {
 app.post("/api/laporan", (req, res) => {
   const { idUser, idKategori, isiLaporan } = req.body;
   const query =
-    "INSERT INTO laporan (idUser, idKategori, isiLaporan, tglLaporan, statusLaporan) VALUES (?, ?, ?, NOW(), 'Proses')";
+    "INSERT INTO laporan (idUser, idKategori, isiLaporan) VALUES (?, ?, ?)";
   db.query(query, [idUser, idKategori, isiLaporan], (err) => {
     if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ message: "Laporan Terkirim" });
+    res.status(201).json({ message: "Laporan Berhasil Terkirim" });
   });
 });
 
 app.get("/api/laporan/user/:idUser", (req, res) => {
-  const query =
-    "SELECT l.*, k.namaKategori FROM laporan l JOIN kategori k ON l.idKategori = k.idKategori WHERE l.idUser = ? ORDER BY l.tglLaporan DESC";
+  const query = `SELECT l.*, k.namaKategori FROM laporan l 
+                 JOIN kategori k ON l.idKategori = k.idKategori 
+                 WHERE l.idUser = ? ORDER BY l.tglLaporan DESC`;
   db.query(query, [req.params.idUser], (err, result) => {
     if (err) return res.status(500).json({ error: err.message });
     res.json(result);
@@ -72,8 +65,9 @@ app.get("/api/laporan/user/:idUser", (req, res) => {
 });
 
 app.get("/api/laporan-all", (req, res) => {
-  const query =
-    "SELECT l.*, u.namaLengkap, k.namaKategori FROM laporan l JOIN user u ON l.idUser = u.idUser JOIN kategori k ON l.idKategori = k.idKategori ORDER BY l.tglLaporan DESC";
+  const query = `SELECT l.*, u.namaLengkap, k.namaKategori FROM laporan l 
+                 JOIN user u ON l.idUser = u.idUser 
+                 JOIN kategori k ON l.idKategori = k.idKategori ORDER BY l.tglLaporan DESC`;
   db.query(query, (err, result) => {
     if (err) return res.status(500).json({ error: err.message });
     res.json(result);
@@ -81,8 +75,9 @@ app.get("/api/laporan-all", (req, res) => {
 });
 
 app.get("/api/laporan/detail/:id", (req, res) => {
-  const query =
-    "SELECT l.*, u.namaLengkap, u.jenisKelamin, k.namaKategori FROM laporan l JOIN user u ON l.idUser = u.idUser JOIN kategori k ON l.idKategori = k.idKategori WHERE l.idLaporan = ?";
+  const query = `SELECT l.*, k.namaKategori, u.namaLengkap FROM laporan l 
+                   JOIN kategori k ON l.idKategori = k.idKategori 
+                   JOIN user u ON l.idUser = u.idUser WHERE l.idLaporan = ?`;
   db.query(query, [req.params.id], (err, result) => {
     if (err) return res.status(500).json({ error: err.message });
     res.json(result[0]);
@@ -90,17 +85,21 @@ app.get("/api/laporan/detail/:id", (req, res) => {
 });
 
 app.put("/api/laporan/status/:id", (req, res) => {
-  const query = "UPDATE laporan SET statusLaporan = ? WHERE idLaporan = ?";
-  db.query(query, [req.body.status, req.params.id], (err) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ message: "Status Diperbarui" });
-  });
+  const { status } = req.body;
+  db.query(
+    "UPDATE laporan SET statusLaporan = ? WHERE idLaporan = ?",
+    [status, req.params.id],
+    (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ message: "Status Diperbarui" });
+    },
+  );
 });
 
-// --- KOMENTAR/CHAT ---
+// --- KOMENTAR (CHAT) ---
 app.get("/api/komentar/:idLaporan", (req, res) => {
-  const query =
-    "SELECT k.*, u.namaLengkap, u.role FROM komentar k JOIN user u ON k.idUser = u.idUser WHERE k.idLaporan = ? ORDER BY k.tglKomentar ASC";
+  const query = `SELECT k.*, u.namaLengkap, u.role FROM komentar k 
+                 JOIN user u ON k.idUser = u.idUser WHERE k.idLaporan = ? ORDER BY k.tglKomentar ASC`;
   db.query(query, [req.params.idLaporan], (err, result) => {
     if (err) return res.status(500).json({ error: err.message });
     res.json(result);
@@ -108,15 +107,20 @@ app.get("/api/komentar/:idLaporan", (req, res) => {
 });
 
 app.post("/api/komentar", (req, res) => {
-  const { idLaporan, idUser, isiKomentar } = req.body;
+  const { idLaporan, idUser, isiKomentar } = req.body; // Terima 'isiKomentar' dari Frontend
   const query =
-    "INSERT INTO komentar (idLaporan, idUser, isiKomentar, tglKomentar) VALUES (?, ?, ?, NOW())";
+    "INSERT INTO komentar (idLaporan, idUser, isiPesan) VALUES (?, ?, ?)";
   db.query(query, [idLaporan, idUser, isiKomentar], (err) => {
     if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ message: "Pesan Terkirim" });
+    res.status(201).json({ message: "Komentar Terkirim" });
   });
 });
 
-app.listen(process.env.PORT || 8080, () =>
-  console.log("Backend Running on Port 8080"),
-);
+app.get("/api/kategori", (req, res) => {
+  db.query("SELECT * FROM kategori", (err, result) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(result);
+  });
+});
+
+app.listen(8080, () => console.log("Server running on port 8080"));

@@ -17,16 +17,12 @@ const DetailLaporan = ({ onBack }: any) => {
     }
 
     if (idLaporan) {
-      // 1. Ambil Detail Laporan
       fetch(`http://localhost:8080/api/laporan/detail/${idLaporan}`)
         .then((res) => res.json())
         .then((data) => setDetail(data))
         .catch((err) => console.error("Gagal ambil detail:", err));
 
-      // 2. Ambil Chat/Komentar
       fetchKomentar();
-
-      // Polling setiap 3 detik agar chat terasa real-time
       const interval = setInterval(fetchKomentar, 3000);
       return () => clearInterval(interval);
     }
@@ -48,7 +44,7 @@ const DetailLaporan = ({ onBack }: any) => {
         body: JSON.stringify({
           idLaporan: idLaporan,
           idUser: userId,
-          isiKomentar: inputKomentar,
+          isiKomentar: inputKomentar, // Variabel yang sudah disinkronkan ke Backend
         }),
       });
       setInputKomentar("");
@@ -117,7 +113,6 @@ const DetailLaporan = ({ onBack }: any) => {
           Detail Laporan
         </h2>
 
-        {/* INFO LAPORAN (Label di Atas) */}
         <label style={labelStyle}>Kategori</label>
         <div style={boxStyle}>{detail?.namaKategori || "Loading..."}</div>
 
@@ -143,7 +138,6 @@ const DetailLaporan = ({ onBack }: any) => {
 
         <hr style={{ margin: "10px 0 20px", border: "0.5px solid #eee" }} />
 
-        {/* AREA KOMUNIKASI / CHAT */}
         <label style={labelStyle}>Komunikasi Admin & Siswa</label>
         <div
           style={{
@@ -184,13 +178,12 @@ const DetailLaporan = ({ onBack }: any) => {
                   fontSize: "13px",
                 }}
               >
-                {chat.isiKomentar}
+                {chat.isiPesan || chat.isiKomentar}
               </div>
             </div>
           ))}
         </div>
 
-        {/* INPUT CHAT */}
         <div style={{ display: "flex", gap: "10px" }}>
           <input
             type="text"

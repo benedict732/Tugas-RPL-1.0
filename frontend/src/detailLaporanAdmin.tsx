@@ -13,7 +13,7 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
     const storedUser = localStorage.getItem("user");
     if (storedUser) {
       const user = JSON.parse(storedUser);
-      setAdminId(user.idUser);
+      setAdminId(Number(user.idUser)); // Pastikan dalam bentuk Number untuk perbandingan ID
     }
 
     if (idLaporan) {
@@ -28,14 +28,14 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
     fetch(`http://localhost:8080/api/laporan/detail/${idLaporan}`)
       .then((res) => res.json())
       .then((data) => setDetail(data))
-      .catch((err) => console.error(err));
+      .catch((err) => console.error("Error Detail:", err));
   };
 
   const fetchKomentar = () => {
     fetch(`http://localhost:8080/api/komentar/${idLaporan}`)
       .then((res) => res.json())
       .then((data) => setKomentarList(data))
-      .catch((err) => console.error(err));
+      .catch((err) => console.error("Error Chat:", err));
   };
 
   const handleStatusChange = async (
@@ -63,7 +63,7 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
         body: JSON.stringify({
           idLaporan: idLaporan,
           idUser: adminId,
-          isiKomentar: inputKomentar,
+          isiKomentar: inputKomentar, // Variabel yang diterima Backend
         }),
       });
       setInputKomentar("");
@@ -76,11 +76,11 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Selesai":
-        return "#2ecc71"; // Hijau
+        return "#2ecc71";
       case "Diproses":
-        return "#f1c40f"; // Kuning
+        return "#f1c40f";
       case "Terkirim":
-        return "#0055ff"; // Biru
+        return "#0055ff";
       default:
         return "#0055ff";
     }
@@ -155,7 +155,6 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
           {detail?.isiLaporan || "..."}
         </div>
 
-        {/* 🔴 Perbaikan Status Dropdown: Kecil, Kiri, Ada Ikon */}
         <label style={labelStyle}>Status</label>
         <div
           style={{
@@ -165,23 +164,20 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
           }}
         >
           <div style={{ position: "relative", width: "140px" }}>
-            {" "}
-            {/* Lebar Diperkecil */}
             <select
               value={detail?.statusLaporan || "Terkirim"}
               onChange={handleStatusChange}
               style={{
-                width: "100%", // Mengisi parent div yang kecil
-                padding: "10px 30px 10px 15px", // Jarak kanan untuk ikon
+                width: "100%",
+                padding: "10px 30px 10px 15px",
                 backgroundColor: getStatusColor(detail?.statusLaporan),
                 color: "white",
                 fontWeight: "bold",
                 cursor: "pointer",
                 border: "none",
-                borderRadius: "20px", // Bentuk pil/lonjong
-                appearance: "none", // Menghilangkan panah default browser
+                borderRadius: "20px",
+                appearance: "none",
                 fontSize: "14px",
-                textAlign: "left",
               }}
             >
               <option
@@ -203,7 +199,6 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
                 Selesai
               </option>
             </select>
-            {/* 🔴 Ikon Panah Kebawah (▼) */}
             <span
               style={{
                 position: "absolute",
@@ -249,7 +244,7 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
                   display: "block",
                 }}
               >
-                {chat.role === "admin" ? "Anda (Admin)" : chat.namaLengkap}
+                {chat.idUser === adminId ? "Anda (Admin)" : chat.namaLengkap}
               </span>
               <div
                 style={{
@@ -261,7 +256,8 @@ const DetailLaporanAdmin = ({ onBack }: any) => {
                   fontSize: "13px",
                 }}
               >
-                {chat.isiKomentar}
+                {/* Perbaikan Utama: Membaca properti isiPesan atau isiKomentar */}
+                {chat.isiPesan || chat.isiKomentar}
               </div>
             </div>
           ))}

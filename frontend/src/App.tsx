@@ -13,9 +13,9 @@ function App() {
   const [page, setPage] = useState<string>("login");
   const [role, setRole] = useState<"user" | "admin">("user");
 
-  const handleLogin = (username: string) => {
-    const userTrimmed = username.trim().toLowerCase();
-    if (userTrimmed === "admin") {
+  // Perbaikan: Menerima role langsung dari response backend di login.tsx
+  const handleLogin = (userRole: string) => {
+    if (userRole === "admin") {
       setRole("admin");
       setPage("dashboardAdmin");
     } else {
